@@ -53,7 +53,26 @@
     status.textContent = 'Sending your message. This may take a moment.';
     delete status.dataset.error;
     status.hidden = false;
-    // Submit normally; the service returns to _next after acceptance.
+    // Paint the sending state before leaving for the submission service.
+    // A short fallback also handles a tab becoming hidden before the next frame.
+    event.preventDefault();
+    let submitted = false;
+    const handoff = () => {
+      if (submitted || !sending) return;
+      submitted = true;
+      try {
+        HTMLFormElement.prototype.submit.call(form);
+      } catch (error) {
+        sending = false;
+        submit.disabled = false;
+        submit.innerHTML = buttonText;
+        form.removeAttribute('aria-busy');
+        status.textContent = 'Your message could not be submitted. Please try again.';
+        status.dataset.error = 'true';
+      }
+    };
+    requestAnimationFrame(() => setTimeout(handoff, 0));
+    setTimeout(handoff, 100);
   });
 
   window.addEventListener('pageshow', () => {
